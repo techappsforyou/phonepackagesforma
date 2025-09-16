@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Phone Packages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand1:#1b134a;      /* header gradient start */
+    --brand2:#0ea5e9;      /* header gradient end */
+    --accent:#10b981;      /* mint */
+    --accent-2:#34d399;    /* light mint */
+    --card:#ffffff;
+    --bg:#ffffff;
+    --text:#0f172a;
+    --muted:#6b7280;
+    --shadow:0 10px 22px rgba(16,24,40,.10);
+    --field:#f0fdf4;       /* field bg */
+    --field-br:#d1fae5;    /* field border */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Rubik,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    color:var(--text);
+    background:linear-gradient(180deg,#eef2ff 0%, #ffffff 40%, #ffffff 100%);
+    -webkit-tap-highlight-color:transparent; overflow-x:hidden;
+  }
+
+  /* HEADER */
+  .topbar{
+    position:sticky; top:0; z-index:50; height:58px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; letter-spacing:.2px;
+    background:linear-gradient(90deg,var(--brand1), var(--brand2));
+    box-shadow:0 8px 22px rgba(2,6,23,.35);
+  }
+  .right{position:absolute; right:12px; top:0; height:58px; display:flex; align-items:center}
+  .cart-btn{position:relative; display:grid; place-items:center; width:34px; height:34px; cursor:pointer; background:none; border:none; padding:0}
+  .cart-btn svg{width:26px; height:26px; stroke:#fff; fill:none; stroke-width:2}
+  .badge{
+    position:absolute; top:-4px; right:-6px; min-width:18px; padding:3px 6px; border-radius:999px;
+    background:var(--accent); color:#fff; font-size:11px; line-height:1; text-align:center;
+    box-shadow:0 10px 20px rgba(5,150,105,.35);
+  }
+
+  /* GRID */
+  .wrap{padding:14px 12px 120px}
+  .grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:960px; margin:0 auto}
+  .card{
+    background:var(--card); border-radius:16px; padding:10px; box-shadow:var(--shadow);
+    outline:2px solid transparent; transition:transform .16s ease, outline-color .18s ease, box-shadow .18s ease;
+    cursor:pointer; position:relative; display:flex; flex-direction:column;
+  }
+  .card.selected{
+    transform:translateY(-2px);
+    outline-color:var(--accent);
+    box-shadow:0 16px 28px rgba(16,185,129,.25);
+  }
+  .thumb{
+    width:100%; aspect-ratio:3/4; border-radius:12px; overflow:hidden;
+    display:grid; place-items:center;
+    background:radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #eef8ff 60%, #e6fff7 100%);
+  }
+  .thumb img{width:92%; height:92%; object-fit:contain; display:block; user-select:none; pointer-events:none}
+  .title{
+    margin:10px 6px 0; font-size:14px; font-weight:600; color:#0b1220;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:20px;
+  }
+  .mini-cart{
+    position:absolute; right:10px; bottom:10px; width:24px; height:24px; display:grid; place-items:center;
+    border-radius:9px; background:#ecfeff; pointer-events:none;
+    box-shadow:0 4px 10px rgba(14,165,233,.20);
+  }
+  .mini-cart img{width:16px; height:16px; object-fit:contain}
+
+  /* BACKDROP */
+  .backdrop{position:fixed; inset:0; background:rgba(2,6,23,.42); opacity:0; pointer-events:none; transition:opacity .2s; z-index:60}
+  .backdrop.show{opacity:1; pointer-events:auto}
+
+  /* BOTTOM SHEET: CART */
+  .sheet-cart{
+    position:fixed; left:0; right:0; bottom:0; z-index:70;
+    transform:translateY(102%); transition:transform .32s cubic-bezier(.22,.61,.36,1);
+    display:flex; justify-content:center;
+  }
+  .sheet-cart.open{transform:translateY(0)}
+  .cart-panel{
+    width:min(560px,100%); border-radius:18px 18px 0 0; overflow:hidden;
+    background:linear-gradient(180deg,#f5fbff 0%,#ffffff 30%);
+    box-shadow:0 -18px 40px rgba(2,6,23,.28);
+  }
+  .cart-header{padding:12px 16px; font-weight:700}
+  .cart-list{max-height:52vh; overflow:auto; padding:0 12px 8px}
+  .cart-item{
+    display:flex; align-items:center; gap:10px; padding:10px; margin:8px 0;
+    background:#fff; border-radius:12px; box-shadow:var(--shadow);
+  }
+  .cart-item img{width:44px; height:44px; object-fit:contain}
+  .cart-title{font-weight:600; font-size:14px}
+  .remove{margin-left:auto; border:0; background:#ecfeff; color:#065f46; border-radius:10px; padding:7px 10px; font-size:12px; cursor:pointer}
+  .cart-footer{padding:12px}
+  .btn{
+    width:100%; border:0; border-radius:14px; padding:14px 18px; font-weight:700; font-size:16px; letter-spacing:.2px; color:#003d2e;
+    background:linear-gradient(180deg,var(--accent) 0%, var(--accent-2) 100%);
+    box-shadow:0 16px 30px rgba(16,185,129,.35); cursor:pointer;
+  }
+
+  /* BOTTOM SHEET: FORM */
+  .sheet-form{
+    position:fixed; left:0; right:0; bottom:0; z-index:80;
+    transform:translateY(102%); transition:transform .32s cubic-bezier(.22,.61,.36,1);
+    display:flex; justify-content:center;
+  }
+  .sheet-form.open{transform:translateY(0)}
+  .form-panel{
+    width:min(560px,100%); border-radius:18px 18px 0 0; overflow:hidden;
+    background:#ffffff; box-shadow:0 -18px 40px rgba(2,6,23,.28);
+  }
+  .form-header{padding:12px 16px; font-weight:700}
+  .form-body{padding:10px 16px}
+  .field{display:flex; flex-direction:column; gap:6px; margin:10px 0}
+  .label{font-size:13px; font-weight:600}
+  .input{
+    width:100%; font:inherit; padding:12px; border-radius:12px; border:1.5px solid var(--field-br);
+    background:var(--field); outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  .input::placeholder{color:#065f46; opacity:.55}
+  .input:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+  .form-footer{padding:12px 16px 16px}
+  .btn-primary{
+    width:100%; border:0; border-radius:14px; padding:14px 18px; font-weight:700; font-size:16px; letter-spacing:.2px; color:#003d2e;
+    background:linear-gradient(180deg,var(--accent) 0%, var(--accent-2) 100%);
+    box-shadow:0 16px 30px rgba(16,185,129,.35); cursor:pointer;
+  }
+
+  /* MODAL: ONLY TICK (no ring) */
+  .modal{position:fixed; inset:0; display:grid; place-items:center; z-index:90; visibility:hidden; opacity:0; transition:opacity .2s, visibility .2s}
+  .modal.show{visibility:visible; opacity:1}
+  .sheet{
+    background:#fff; border-radius:20px; padding:22px 22px 18px; width:min(320px,84vw);
+    box-shadow:0 30px 60px rgba(2,6,23,.35); text-align:center
+  }
+  .tickwrap{width:92px; height:92px; margin:0 auto 6px; display:grid; place-items:center}
+  .tickwrap .bubble{
+    width:76px; height:76px; border-radius:50%;
+    background:linear-gradient(180deg,var(--accent-2), var(--accent));
+    display:grid; place-items:center;
+  }
+  .tickwrap svg{
+    width:40px; height:40px;
+    stroke:#fff; stroke-width:6; fill:none; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:60; stroke-dashoffset:60; opacity:0;
+  }
+  /* animate check when modal shows */
+  .modal.show .tickwrap svg{
+    animation:tickOnly .55s ease .1s forwards;
+  }
+  @keyframes tickOnly{
+    0%{stroke-dashoffset:60; opacity:0}
+    100%{stroke-dashoffset:0; opacity:1}
+  }
+  .label{margin-top:6px; font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- Backdrop -->
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Header -->
+<header class="topbar">
+  Phone Packages
+  <div class="right">
+    <button class="cart-btn" id="openCart" aria-label="Open cart">
+      <!-- inline SVG cart, no square bg -->
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 5h2l2 10h10l3-7H6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="9" cy="19" r="1.5"/>
+        <circle cx="17" cy="19" r="1.5"/>
+      </svg>
+      <span class="badge" id="badge">0</span>
+    </button>
+  </div>
+</header>
+
+<!-- Grid -->
+<main class="wrap">
+  <section class="grid" id="grid" aria-label="Phones grid"></section>
+</main>
+
+<!-- Bottom-sheet: Cart -->
+<section class="sheet-cart" id="sheetCart" aria-label="Cart">
+  <div class="cart-panel">
+    <div class="cart-header">Cart</div>
+    <div class="cart-list" id="cartList"></div>
+    <div class="cart-footer">
+      <button class="btn" id="checkoutBtn">Get insights</button>
+    </div>
+  </div>
+</section>
+
+<!-- Bottom-sheet: Form -->
+<section class="sheet-form" id="sheetForm" aria-label="Details form">
+  <div class="form-panel">
+    <div class="form-header">Fill in your details</div>
+    <div class="form-body">
+      <div class="field">
+        <label class="label" for="name">Name</label>
+        <input class="input" id="name" type="text" placeholder="Alex">
+      </div>
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <!-- type=text so any string is allowed -->
+        <input class="input" id="email" type="text" placeholder="your@email.com">
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn-primary" id="continueBtn">Continue</button>
+    </div>
+  </div>
+</section>
+
+<!-- Modal: ONLY TICK -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="tickwrap">
+      <div class="bubble">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+    </div>
+    <div class="label">Get insights</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // All 8 phones, reordered
+  const products = [
+    { id:"p5", name:"iPhone 16 Pro Max", img:"https://i.ibb.co/LDcHYXk4/blacktitanium-16pro-MAX-1-is.png" },
+    { id:"p2", name:"iPhone 16",          img:"https://i.ibb.co/MxkCy97f/pink-16-3-is.png" },
+    { id:"p7", name:"iPhone 15 Pro Max",  img:"https://i.ibb.co/whbmT25Y/15-pro-max-black-titan-4-is-kopiya.png" },
+    { id:"p1", name:"iPhone 15",          img:"https://i.ibb.co/XxnBRDS6/15-Black-40-is.png" },
+    { id:"p4", name:"iPhone 16",          img:"https://i.ibb.co/MxBVR85q/ultramarin-16-3-is.png" },
+    { id:"p3", name:"iPhone 15 Pro Max",  img:"https://i.ibb.co/cSnPsH6V/15-pro-max-white-titan-4-is-kopiya.png" },
+    { id:"p8", name:"iPhone 15",          img:"https://i.ibb.co/1fx2XXd1/15-pink-4-is.png" },
+    { id:"p6", name:"iPhone 15",          img:"https://i.ibb.co/qYTPbgxr/15-green-4-is.png" },
+  ];
+
+  const grid = document.getElementById('grid');
+  const badge = document.getElementById('badge');
+  const sheetCart = document.getElementById('sheetCart');
+  const cartList = document.getElementById('cartList');
+  const openCart = document.getElementById('openCart');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  const sheetForm = document.getElementById('sheetForm');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+  const continueBtn = document.getElementById('continueBtn');
+  const modal = document.getElementById('modal');
+  const backdrop = document.getElementById('backdrop');
+
+  const state = { selected:new Map() };
+
+  // Build grid
+  function cardTemplate(p){
+    const el = document.createElement('article');
+    el.className = 'card'; el.dataset.id = p.id;
+    el.innerHTML = `
+      <div class="thumb"><img src="${p.img}" alt="${p.name}"></div>
+      <div class="title">${p.name}</div>
+      <div class="mini-cart">
+        <img src="https://cdn-icons-png.flaticon.com/128/481/481384.png" alt="">
+      </div>`;
+    el.addEventListener('click',()=>toggle(p, el));
+    return el;
+  }
+  function renderGrid(){
+    grid.innerHTML = '';
+    products.forEach(p => grid.appendChild(cardTemplate(p)));
+  }
+
+  // Select / unselect
+  function toggle(p, el){
+    if(state.selected.has(p.id)){
+      state.selected.delete(p.id);
+      el.classList.remove('selected');
+    }else{
+      state.selected.set(p.id,p);
+      el.classList.add('selected');
+    }
+    badge.textContent = state.selected.size;
+    renderCart();
+  }
+
+  // Cart rendering
+  function renderCart(){
+    cartList.innerHTML = '';
+    if(!state.selected.size){
+      cartList.innerHTML = `<div style="text-align:center;color:var(--muted);padding:12px 0">No items added yet.</div>`;
+      return;
+    }
+    [...state.selected.values()].forEach(item=>{
+      const row = document.createElement('div');
+      row.className = 'cart-item';
+      row.innerHTML = `
+        <img src="${item.img}" alt="${item.name}">
+        <div class="cart-title">${item.name}</div>
+        <button class="remove" aria-label="Remove">Remove</button>`;
+      row.querySelector('.remove').addEventListener('click',()=>{
+        state.selected.delete(item.id);
+        const card = grid.querySelector(`[data-id="${item.id}"]`);
+        if(card) card.classList.remove('selected');
+        badge.textContent = state.selected.size;
+        renderCart();
+      });
+      cartList.appendChild(row);
+    });
+  }
+
+  // Helpers for sheets
+  function openSheet(el){ el.classList.add('open'); backdrop.classList.add('show'); }
+  function closeSheet(el){ el.classList.remove('open'); if(!sheetCart.classList.contains('open') && !sheetForm.classList.contains('open')) backdrop.classList.remove('show'); }
+
+  // Open cart
+  openCart.addEventListener('click', ()=> openSheet(sheetCart));
+  backdrop.addEventListener('click', ()=>{
+    closeSheet(sheetForm);
+    closeSheet(sheetCart);
+  });
+
+  // Cart → Form
+  checkoutBtn.addEventListener('click', ()=>{
+    if(state.selected.size===0) return;
+    sheetCart.classList.remove('open');
+    sheetForm.classList.add('open');
+    backdrop.classList.add('show');
+    setTimeout(()=> nameInput.focus(), 200);
+  });
+
+  // Form → Done (tick only)
+  continueBtn.addEventListener('click', ()=>{
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim(); // any text allowed
+    if(!name || !email){
+      [nameInput, emailInput].forEach(inp=>{
+        if(!inp.value.trim()){
+          inp.style.borderColor = 'var(--accent)';
+          inp.style.boxShadow = '0 0 0 4px rgba(16,185,129,.18)';
+          setTimeout(()=>{ inp.style.borderColor='var(--field-br)'; inp.style.boxShadow='none'; }, 700);
+        }
+      });
+      return;
+    }
+    closeSheet(sheetForm);
+    modal.classList.add('show');       // tick animation triggers via CSS
+    setTimeout(()=> modal.classList.remove('show'), 1400);
+    nameInput.value=''; emailInput.value='';
+  });
+
+  // Init
+  renderGrid(); renderCart();
+})();
+</script>
+</body>
+</html>
